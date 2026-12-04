@@ -1465,11 +1465,11 @@ async function msChat(env, msModel, prompt, params, image, opts) {
     await new Promise((res) => setTimeout(res, essai === 1 ? 1200 : 3000));
   }
   if (flux) {
-    /* En flux, le corps DOIT être lu ici : msChat a déjà consommé la réponse
-       pour lire le texte d'erreur, et un flux ne se lit qu'une fois. */
+    /* Le corps a déjà été LU (t = await r.text()) juste au-dessus : on
+       travaille donc sur ce texte-là, et sur rien d'autre. Aucun accès au
+       flux d'origine, qui est consommé. */
     if (!r || !r.ok) return { ok: false, error: "ModelScope : " + (dernier || "réponse vide") };
-    let sseTxt = "";
-    try { sseTxt = await r.text(); } catch (e) { return { ok: false, error: "ModelScope : flux illisible" }; }
+    const sseTxt = String(t || "");
     if (!sseTxt.trim()) return { ok: false, error: "ModelScope : flux vide" };
     return { ok: true, streamText: sseTxt, msModel: msModel };
   }
