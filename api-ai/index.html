@@ -1241,7 +1241,7 @@ const MODELS = [
    via:"ModelScope", sc:[7,6,5,60], desc:"Le même Qwen 3.8 Max (2,4 T de paramètres) appelé directement chez ModelScope, avec les crédits gratuits de la plateforme. Modèle masqué : il sert de repli automatique à « Qwen 3.8 Max »."},
   {id:"qwen-3-8-27b", hidden:true, label:"Qwen 3.8 27B", vendor:"qwen", family:"qwen",
    sc:[6,5,4,60], desc:"Modèle vision dense open-weight de Qwen pour le code, la recherche et les tâches agentiques longues."},
-  {id:"qwen-4-35b-a3b", label:"Qwen 4 35B-A3B", vendor:"qwen", family:"qwen", via:"ModelScope",
+  {id:"qwen-4-35b-a3b", label:"Qwen 4 35B-A3B", vendor:"qwen", family:"qwen", via:"ModelScope", stream:1,
    sc:[7,6.5,5,90], desc:"Le nouveau MoE de Qwen du 4 : 35 milliards de paramètres dont 3 milliards actifs par jeton — rapide, bon en code et en raisonnement, servi par ModelScope avec les crédits gratuits de la plateforme."},
   /* Moonshot */
   {id:"kimi-k3", label:"Kimi K3", vendor:"kimi", family:"router",
@@ -2466,7 +2466,9 @@ async function submit(){
   if(current.gen==="vid"){ await submitVideo(text); return; }
   if(current.gen==="live"){ await submitLive(text); return; }
   if(typeof AGENT_ON!=="undefined"&&AGENT_ON&&!current.gen){ await agentRun(text); return; }
-  if(current.family==="gtext"||current.family==="groq"||current.family==="ptext"||current.family==="ifm"||current.family==="mercury"){ await submitStreaming(text); return; }
+  /* `stream:1` : un modèle d'une autre famille (ex. Qwen 4 par ModelScope)
+     passe lui aussi par le flux. */
+  if(current.stream||current.family==="gtext"||current.family==="groq"||current.family==="ptext"||current.family==="ifm"||current.family==="mercury"){ await submitStreaming(text); return; }
 
   busy=true; sendBtn.disabled=true;
   const kind = pendingAudio ? "audio" : (pendingImage ? "upload" : (useBlackImage ? "black" : "none"));
@@ -3978,7 +3980,7 @@ const CFG_FIELDS = {
   qwen: [
     {k:"enable_thinking", label:"Mode réflexion", type:"check",
      note:"Supporté par le checkpoint Qwen 3.5 VL 2B uniquement ; ignoré ailleurs."},
-    {k:"max_tokens", label:"Tokens max en sortie", type:"int", min:1, max:65536, ph:"défaut modèle"},
+    {k:"max_tokens", label:"Tokens max en sortie", type:"int", min:1, max:131072, def:131072, ph:"131072 (maximum)"},
     {k:"temperature", label:"Température (0 à 2)", type:"num", min:0, max:2, step:0.05, ph:"OpenRouter seul",
      note:"Backend OpenRouter uniquement : le runtime natif n'a pas de température."},
   ],
