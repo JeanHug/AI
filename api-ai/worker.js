@@ -1465,9 +1465,13 @@ async function msChat(env, msModel, prompt, params, image, opts) {
     await new Promise((res) => setTimeout(res, essai === 1 ? 1200 : 3000));
   }
   if (flux) {
-    /* En flux, la réponse est un corps SSE : on le rend tel quel. */
+    /* En flux, le corps DOIT être lu ici : msChat a déjà consommé la réponse
+       pour lire le texte d'erreur, et un flux ne se lit qu'une fois. */
     if (!r || !r.ok) return { ok: false, error: "ModelScope : " + (dernier || "réponse vide") };
-    return { ok: true, stream: r.body, msModel: msModel };
+    let sseTxt = "";
+    try { sseTxt = await r.text(); } catch (e) { return { ok: false, error: "ModelScope : flux illisible" }; }
+    if (!sseTxt.trim()) return { ok: false, error: "ModelScope : flux vide" };
+    return { ok: true, streamText: sseTxt, msModel: msModel };
   }
   if (!r || !r.ok || !j) {
     return { ok: false, error: "ModelScope : " + (dernier || "réponse vide") };
@@ -3418,7 +3422,7 @@ async function fetchHandler(request, env, ctx) {
              (msChat gère la vraie image et le pixel blanc 1×1). */
           const ms = await msChat(env, MS_TEXT[model], prompt, params, msImage, { stream: true });
           if (!ms.ok) return json({ error: ms.error }, 502);
-          up = new Response(ms.stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+          up = new Response(ms.streamText, { status: 200, headers: { "Content-Type": "text/event-stream" } });
         } else if (isPoll) {
           const parts = [];
           for (const im of normImageList(body)) {
